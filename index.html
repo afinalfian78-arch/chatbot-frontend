@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Chatbot</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: 100%;
+      max-width: 640px;
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    label { font-size: 0.85rem; color: #94a3b8; display: block; margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.95rem;
+    }
+    #chat-box {
+      height: 360px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      max-width: 85%;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 0.92rem;
+    }
+    .user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #fff;
+    }
+    .bot {
+      align-self: flex-start;
+      background: #334155;
+      color: #f1f5f9;
+    }
+    .error {
+      align-self: flex-start;
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Gemini AI Chatbot</h1>
+
+    <div>
+      <label for="sys-prompt">System Instruction (opsional)</label>
+      <input
+        id="sys-prompt"
+        type="text"
+        value="Kamu adalah asisten chatbot yang ramah, singkat, dan membantu dalam bahasa Indonesia."
+      />
+    </div>
+
+    <div id="chat-box">
+      <div class="msg bot">Halo! Ada yang bisa saya bantu hari ini?</div>
+    </div>
+
+    <form id="chat-form">
+      <input
+        id="msg-input"
+        type="text"
+        placeholder="Ketik pesan kamu..."
+        autocomplete="off"
+        required
+      />
+      <button id="send-btn" type="submit">Kirim</button>
+    </form>
+  </div>
+
+  <script>
+    const API_URL = "https://chatbot-backend.afinalfian78.workers.dev/chat";
+
+    const chatBox = document.getElementById("chat-box");
+    const chatForm = document.getElementById("chat-form");
+    const msgInput = document.getElementById("msg-input");
+    const sysInput = document.getElementById("sys-prompt");
+    const sendBtn = document.getElementById("send-btn");
+
+    function appendMessage(text, type) {
+      const div = document.createElement("div");
+      div.className = `msg ${type}`;
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = msgInput.value.trim();
+      const systemInstruction = sysInput.value.trim();
+      if (!message) return;
+
+      appendMessage(message, "user");
+      msgInput.value = "";
+      msgInput.focus();
+
+      sendBtn.disabled = true;
+      const loadingBubble = appendMessage("Sedang mengetik...", "bot");
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message, systemInstruction }),
+        });
+
+        const data = await res.json();
+        loadingBubble.remove();
+
+        if (!res.ok) {
+          appendMessage(data.error || "Terjadi kesalahan pada server", "error");
+          return;
+        }
+
+        appendMessage(data.reply || "(Tidak ada balasan)", "bot");
+      } catch (err) {
+        loadingBubble.remove();
+        appendMessage("Gagal terhubung ke backend: " + err.message, "error");
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
